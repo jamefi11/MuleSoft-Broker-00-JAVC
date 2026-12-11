@@ -1,0 +1,87 @@
+agentNetwork: 2.0.0
+info:
+    label: my-first-broker-project
+    version: v1
+registry:
+    agents:
+        myAgent:
+            info:
+                label: My External Agent
+            metadata:
+                platform: Bedrock
+                interfaces:
+                    a2a:
+                        card:
+                            name: My External Agent
+                            description: Describe what this external agent does.
+                            capabilities:
+                                pushNotifications: false
+                            version: 1.0.0
+                            defaultInputModes:
+                                - application/json
+                            defaultOutputModes:
+                                - application/json
+                            skills:
+                                - id: my-skill
+                                  tags:
+                                      - general
+                                  name: My Skill
+                                  description: Describe what this skill does.
+                                  examples:
+                                      - An example prompt for this skill.
+                                  inputModes:
+                                      - application/json
+                                  outputModes:
+                                      - application/json
+    mcps:
+        myMcpServer:
+            info:
+                label: My MCP Server
+            metadata:
+                transport:
+                    kind: streamableHttp
+                    path: /mcp
+context:
+    connections:
+        myAgentConnection:
+            kind: a2a
+            ref:
+                name: myAgent
+            url: ${myAgent.url}
+        myMcpServerConnection:
+            kind: mcp
+            ref:
+                name: myMcpServer
+            url: ${myMcpServer.url}
+        openaiConnection:
+            kind: llm
+            ref:
+                name: openai
+                namespace: 68ef9520-24e9-4cf2-b2f5-620025690913
+            url: https://api.openai.com/v1
+            authentication:
+                kind: apiKey
+                apiKey: ${openai.apiKey}
+brokers:
+    broker1:
+        kind: AgentScript
+        implementation: ./brokers/broker1.agent
+        interfaces:
+            a2a:
+                card:
+                    name: Broker 1
+                    description: Describe what your broker does.
+                    version: 1.0.0
+                    capabilities:
+                        streaming: true
+                        pushNotifications: false
+                    defaultInputModes:
+                        - text/plain
+                    defaultOutputModes:
+                        - text/plain
+                    skills:
+                        - id: my-skill
+                          name: My Skill
+                          description: Describe what this skill does.
+                          tags:
+                              - general

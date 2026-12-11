@@ -1,0 +1,46 @@
+{
+  "main": "agent-network.yaml",
+  "name": "my-first-broker-project",
+  "classifier": "agentic-network",
+  "organizationId": "910ca533-0f8c-4025-a4eb-de27f94d92f7",
+  "descriptorVersion": "1.0.0",
+  "apiVersion": "v1",
+  "tags": [],
+  "groupId": "910ca533-0f8c-4025-a4eb-de27f94d92f7",
+  "assetId": "my-first-broker-project",
+  "version": "0.0.0",
+  "dependencies": [
+    {
+      "groupId": "68ef9520-24e9-4cf2-b2f5-620025690913",
+      "assetId": "openai",
+      "version": "1.0.0",
+      "classifier": "llm-metadata",
+      "packaging": "zip"
+    }
+  ],
+  "metadata": {
+    "toolingVersion": 1,
+    "variables": {
+      "myAgent": {
+        "url": {
+          "description": "My External Agent URL",
+          "default": "",
+          "secret": false
+        }
+      },
+      "myMcpServer": {
+        "url": {
+          "description": "My MCP Server URL",
+          "default": "",
+          "secret": false
+        }
+      },
+      "openai": {
+        "apiKey": {
+          "description": "OpenAI API key",
+          "default": ""
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,102 @@
+# @dialect: AGENTFABRIC=1.7
+system:
+  instructions: "You are a helpful assistant."
+
+config:
+  agent_name: "My Broker 1"
+  default_llm: @llm.openai_llm
+
+llm:
+  openai_llm:
+    target: "llm://openaiConnection"
+    kind: "OpenAI"
+    model: "gpt-4o-mini"
+
+actions:
+  my_agent:
+    target: "a2a://myAgentConnection"
+    kind: "a2a:send_message"
+
+  my_mcp_tool:
+    target: "mcp://myMcpServerConnection"
+    kind: "mcp:tool"
+    tool_name: "my-tool"
+    inputs:
+      param1: string
+      param2: string
+
+trigger brokerTrigger:
+  kind: "a2a"
+  target: "brokers://broker1/a2a"
+  on_message: ->
+    transition to @orchestrator.main
+
+orchestrator main:
+  description: "Main orchestration node"
+  label: "Main"
+  system:
+    instructions: |
+      You are a helpful assistant. Define the instructions
+      for how this broker should behave and what steps to follow.
+  reasoning:
+    instructions: ->
+      | {!@request.payload.message.parts[0].text}
+    actions:
+      my_agent: @actions.my_agent
+      my_mcp_tool: @actions.my_mcp_tool
+        with param1 = ...
+    outputs:
+      properties:
+        result:
+          type: "string"
+          description: "The result of the orchestration"
+        status:
+          type: "string"
+          description: "The status of the operation"
+  on_exit: ->
+    transition to @generator.formatResponse
+
+generator formatResponse:
+  system:
+    instructions: "You generate well-formatted messages for the end user."
+  prompt: ->
+    | Generate a response message based on the following output:
+      {!@orchestrator.main.output}
+  on_exit: ->
+    transition to @executor.runAction
+
+executor runAction:
+  do: ->
+    run @actions.my_mcp_tool
+      with param1 = @generator.formatResponse.output
+      with param2 = "default-value"
+  on_exit: ->
+    transition to @router.resultRouter
+
+router resultRouter:
+  routes:
+    - target: @echo.successResponse
+      when: @orchestrator.main.output.status == "success"
+      label: "Success"
+  otherwise:
+    target: @echo.errorResponse
+
+echo successResponse:
+  kind: "a2a:status_update_event"
+  state: "TASK_STATE_COMPLETED"
+  message: a2a.message({
+    messageId: uuid(),
+    parts:[
+      a2a.textPart(@orchestrator.main.output)
+    ]
+  })
+
+echo errorResponse:
+  kind: "a2a:status_update_event"
+  state: "TASK_STATE_FAILED"
+  message: a2a.message({
+    messageId: uuid(),
+    parts:[
+      a2a.textPart("An error occurred. Please try again.")
+    ]
+  })
